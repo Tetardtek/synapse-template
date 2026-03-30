@@ -18,8 +18,7 @@ pub struct ServiceInfo {
 pub fn detect_services_v2(brain_path: &Path) -> Vec<ServiceInfo> {
     let crons = read_crontab();
     let mut services = vec![
-        detect_brain_setup(brain_path),
-        detect_brain_api(brain_path),
+        detect_brain_engine(brain_path),
         detect_brain_mcp(brain_path),
         detect_ollama(),
         detect_embedding(brain_path),
@@ -27,7 +26,7 @@ pub fn detect_services_v2(brain_path: &Path) -> Vec<ServiceInfo> {
 
     for svc in &mut services {
         svc.cron = match svc.name.as_str() {
-            "Brain API" | "Brain MCP" => find_cron(&crons, "brain-engine"),
+            "Brain Engine" | "Brain API" | "Brain MCP" => find_cron(&crons, "brain-engine"),
             "Embedding" => find_cron(&crons, "embed.py"),
             _ => None,
         };
@@ -82,40 +81,39 @@ fn parse_cron_schedule(line: &str) -> Option<String> {
     Some("scheduled".to_string())
 }
 
-fn detect_brain_setup(brain_path: &Path) -> ServiceInfo {
+fn detect_brain_engine(brain_path: &Path) -> ServiceInfo {
     let has_script = brain_path.join("brain-engine/start.sh").exists();
-    let has_venv = brain_path.join("brain-engine/.venv/bin/activate").exists();
-    let has_db = brain_path.join("brain.db").exists();
+    let pidfile = brain_path.join(".brain-engine.pid");
 
-    if !has_script {
-        return ServiceInfo {
-            name: "Brain Engine".to_string(),
-            status: "unavailable".to_string(),
-            pid: None,
-            uptime: None,
-            can_start: false,
-            can_stop: false,
-            cron: None,
-            managed_by: None,
-        };
+    if let Ok(pid_str) = std::fs::read_to_string(&pidfile) {
+        if let Ok(pid) = pid_str.trim().parse::<u32>() {
+            let alive = std::process::Command::new("kill")
+                .args(["-0", &pid.to_string()])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false);
+            if alive {
+                let uptime = get_process_uptime(pid);
+                return ServiceInfo {
+                    name: "Brain Engine".to_string(),
+                    status: "running".to_string(),
+                    pid: Some(pid),
+                    uptime,
+                    can_start: false,
+                    can_stop: true,
+                    cron: None,
+                    managed_by: None,
+                };
+            }
+        }
     }
-
-    let ready = has_venv && has_db;
-    let status_label = if ready { "ready" } else { "stopped" };
-    let uptime = if ready {
-        Some("venv + brain.db".to_string())
-    } else if has_venv {
-        Some("venv ok, brain.db missing".to_string())
-    } else {
-        Some("not initialized".to_string())
-    };
 
     ServiceInfo {
         name: "Brain Engine".to_string(),
-        status: status_label.to_string(),
+        status: if has_script { "stopped" } else { "unavailable" }.to_string(),
         pid: None,
-        uptime,
-        can_start: !ready,
+        uptime: None,
+        can_start: has_script,
         can_stop: false,
         cron: None,
         managed_by: None,

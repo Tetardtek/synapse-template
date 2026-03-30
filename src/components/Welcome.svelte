@@ -9,7 +9,7 @@
 
   let { onConnect }: Props = $props();
 
-  let mode: "choose" | "remote" = $state("choose");
+  let mode: "choose" | "remote" | "setup" = $state("choose");
   let remoteUrl = $state("");
   let remoteName = $state("");
   let error = $state("");
@@ -17,6 +17,10 @@
   let detectedPath = $state("");
   let scanDone = $state(false);
   let manualPath = $state("");
+  let setupName = $state("");
+  let setupPath = $state("");
+  let setupRunning = $state(false);
+  let setupLog = $state("");
 
   // Auto-detect local brain on mount
   async function detectLocal() {
@@ -45,6 +49,49 @@
     };
     connecting = true;
     onConnect(profile);
+  }
+
+  async function runSetup() {
+    if (!setupName.trim() || !setupPath.trim()) {
+      error = "Brain name and path are required";
+      return;
+    }
+    error = "";
+    setupRunning = true;
+    setupLog = "Starting setup...";
+    try {
+      await invoke("setup_brain", {
+        brainName: setupName.trim(),
+        brainPath: setupPath.trim(),
+      });
+      // Poll progress
+      const poll = setInterval(async () => {
+        try {
+          const progress: string = await invoke("setup_brain_progress");
+          if (progress.startsWith("error:")) {
+            clearInterval(poll);
+            error = progress.replace("error:", "");
+            setupLog = "";
+            setupRunning = false;
+          } else if (progress === "done") {
+            clearInterval(poll);
+            setupLog = "Brain ready!";
+            setupRunning = false;
+            await detectLocal();
+            setTimeout(() => { mode = "choose"; }, 1500);
+          } else {
+            setupLog = progress === "cloning" ? "Cloning template..."
+              : progress === "setting up" ? "Setting up brain (satellites, config, deps)..."
+              : progress === "starting engine" ? "Starting brain engine..."
+              : progress;
+          }
+        } catch { /* ignore poll errors */ }
+      }, 2000);
+    } catch (e) {
+      error = `Setup failed: ${e}`;
+      setupLog = "";
+      setupRunning = false;
+    }
   }
 
   function connectDemo() {
@@ -123,12 +170,20 @@
             <span class="option-desc">Explore a read-only brain showcase</span>
           </div>
         </button>
+
+        <button class="option setup" onclick={() => (mode = "setup")} disabled={connecting}>
+          <span class="option-icon">⚡</span>
+          <div class="option-text">
+            <span class="option-title">Setup New Brain</span>
+            <span class="option-desc">Clone the template and initialize your brain</span>
+          </div>
+        </button>
       </div>
 
       {#if error}
         <p class="error">{error}</p>
       {/if}
-    {:else}
+    {:else if mode === "remote"}
       <div class="remote-form">
         <input
           type="text"
@@ -149,6 +204,38 @@
           <button class="btn secondary" onclick={() => (mode = "choose")}>← Back</button>
           <button class="btn primary" onclick={connectRemote} disabled={connecting}>
             Connect
+          </button>
+        </div>
+      </div>
+    {:else if mode === "setup"}
+      <div class="setup-form">
+        <p class="setup-title">Initialize a new brain from the Cortex template</p>
+        <input
+          type="text"
+          bind:value={setupName}
+          placeholder="Brain name (e.g. my-brain)"
+          class="input"
+          disabled={setupRunning}
+        />
+        <input
+          type="text"
+          bind:value={setupPath}
+          placeholder="Brain path (e.g. ~/Dev/Brain)"
+          class="input mono"
+          disabled={setupRunning}
+        />
+        {#if error}
+          <p class="error">{error}</p>
+        {/if}
+        {#if setupLog}
+          <pre class="setup-log">{setupLog}</pre>
+        {/if}
+        <div class="form-actions">
+          <button class="btn secondary" onclick={() => { mode = "choose"; error = ""; setupLog = ""; }} disabled={setupRunning}>
+            ← Back
+          </button>
+          <button class="btn primary" onclick={runSetup} disabled={setupRunning}>
+            {setupRunning ? "Setting up..." : "Initialize"}
           </button>
         </div>
       </div>
@@ -347,6 +434,48 @@
   .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  .option.setup {
+    border-color: rgba(201, 160, 255, 0.3);
+  }
+  .option.setup:hover:not(:disabled) {
+    border-color: var(--accent-violet);
+    background: rgba(201, 160, 255, 0.05);
+  }
+
+  .setup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: left;
+  }
+
+  .setup-title {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 0.25rem;
+  }
+
+  .input.mono {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .setup-log {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    text-align: left;
   }
 
   .error {

@@ -27,8 +27,7 @@
   }
 
   const SERVICE_COMMANDS: Record<string, ServiceCommands> = {
-    "Brain Engine": { start: "setup_brain_engine", stop: "setup_brain_engine", needsBrainPath: true, icon: "⚡" },
-    "Brain API":    { start: "start_brain_api",    stop: "stop_brain_api",    needsBrainPath: true, icon: "🌐" },
+    "Brain Engine": { start: "start_brain_engine", stop: "stop_brain_engine", needsBrainPath: true, icon: "⚡" },
     "Brain MCP":    { start: "start_brain_mcp",    stop: "stop_brain_mcp",    needsBrainPath: true, icon: "🧠" },
     "Ollama":       { start: "start_ollama",       stop: "stop_ollama",       needsBrainPath: false, icon: "🦙" },
     "Embedding":    { start: "start_embedding",    stop: "stop_embedding",    needsBrainPath: true, icon: "🔍" },

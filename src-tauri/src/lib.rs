@@ -692,21 +692,120 @@ fn stop_embedding() -> Result<String, String> {
 }
 
 #[tauri::command]
-fn setup_brain_engine(brain_path: String) -> Result<String, String> {
+fn setup_brain(brain_name: String, brain_path: String) -> Result<String, String> {
+    // 0. Resolve ~ to home directory
+    let brain_path = if brain_path.starts_with("~/") {
+        if let Some(home) = dirs::home_dir() {
+            home.join(&brain_path[2..]).to_string_lossy().to_string()
+        } else {
+            brain_path
+        }
+    } else {
+        brain_path
+    };
+
+    // 1. Check git
+    if !std::process::Command::new("git").arg("--version").output().map(|o| o.status.success()).unwrap_or(false) {
+        return Err("git not installed — sudo apt install git".to_string());
+    }
+
+    // 2. Write brain-path early for detection after setup
+    if let Some(home) = dirs::home_dir() {
+        let config_dir = home.join(".config");
+        let _ = std::fs::create_dir_all(&config_dir);
+        let _ = std::fs::write(config_dir.join("brain-path"), &brain_path);
+    }
+
+    // 3. Write progress file for frontend polling
+    let progress_file = std::env::temp_dir().join("synapse-setup-progress");
+    let pf = progress_file.clone();
+    let _ = std::fs::write(&pf, "cloning");
+
+    // 4. Spawn full setup in background thread
+    let bp = brain_path.clone();
+    let bn = brain_name.clone();
+    std::thread::spawn(move || {
+        let pf = std::env::temp_dir().join("synapse-setup-progress");
+
+        // Clone template
+        let tmp = std::path::PathBuf::from("/tmp/cortex-template");
+        if tmp.exists() { let _ = std::fs::remove_dir_all(&tmp); }
+        let clone = std::process::Command::new("git")
+            .args(["clone", "--depth", "1", "https://github.com/Tetardtek/Cortex-template.git", "/tmp/cortex-template"])
+            .output();
+        if clone.map(|o| !o.status.success()).unwrap_or(true) {
+            let _ = std::fs::write(&pf, "error:git clone failed");
+            return;
+        }
+
+        // Run brain-setup.sh
+        let _ = std::fs::write(&pf, "setting up");
+        let setup = std::process::Command::new("bash")
+            .args(["scripts/brain-setup.sh", &bn, &bp])
+            .current_dir(&tmp)
+            .output();
+        if setup.as_ref().map(|o| !o.status.success()).unwrap_or(true) {
+            let msg = setup.map(|o| String::from_utf8_lossy(&o.stderr).to_string()).unwrap_or_default();
+            let _ = std::fs::write(&pf, format!("error:setup failed — {}", msg));
+            let _ = std::fs::remove_dir_all(&tmp);
+            return;
+        }
+
+        // Start brain-engine
+        let _ = std::fs::write(&pf, "starting engine");
+        let path = std::path::PathBuf::from(&bp);
+        if path.join("brain-engine/start.sh").exists() {
+            let _ = std::process::Command::new("bash")
+                .args(["brain-engine/start.sh"])
+                .current_dir(&path)
+                .output();
+        }
+
+        // Cleanup
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::write(&pf, "done");
+    });
+
+    Ok("Setup started — cloning template...".to_string())
+}
+
+#[tauri::command]
+fn setup_brain_progress() -> String {
+    let pf = std::env::temp_dir().join("synapse-setup-progress");
+    std::fs::read_to_string(&pf).unwrap_or_else(|_| "idle".to_string())
+}
+
+#[tauri::command]
+fn start_brain_engine(brain_path: String) -> Result<String, String> {
     let path = PathBuf::from(&brain_path);
-    let script_path = path.join("brain-engine/start.sh");
-    if !script_path.exists() {
+    let script = path.join("brain-engine/start.sh");
+    if !script.exists() {
         return Err("brain-engine/start.sh not found".to_string());
     }
     let mut child = std::process::Command::new("bash")
-        .arg(&script_path)
+        .arg(&script)
         .current_dir(&path)
         .spawn()
         .map_err(|e| e.to_string())?;
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-    Ok("Brain Engine setup started (start.sh)".to_string())
+    std::thread::spawn(move || { let _ = child.wait(); });
+    Ok("Brain Engine starting (start.sh)".to_string())
+}
+
+#[tauri::command]
+fn stop_brain_engine(brain_path: String) -> Result<String, String> {
+    let path = PathBuf::from(&brain_path);
+    let script = path.join("brain-engine/stop.sh");
+    if script.exists() {
+        let out = std::process::Command::new("bash")
+            .arg(&script)
+            .current_dir(&path)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if out.status.success() {
+            return Ok("Brain Engine stopped".to_string());
+        }
+    }
+    pkill("server.py", "Brain Engine")
 }
 
 #[tauri::command]
@@ -936,7 +1035,10 @@ pub fn run() {
             check_alerts,
             load_settings,
             save_settings,
-            setup_brain_engine,
+            setup_brain,
+            setup_brain_progress,
+            start_brain_engine,
+            stop_brain_engine,
             start_brain_api,
             stop_brain_api,
             start_brain_mcp,
