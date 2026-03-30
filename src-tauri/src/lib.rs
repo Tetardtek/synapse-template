@@ -776,6 +776,34 @@ fn setup_brain_progress() -> String {
 }
 
 #[tauri::command]
+fn build_cosmos(brain_path: String) -> Result<String, String> {
+    let path = PathBuf::from(&brain_path);
+    let umap_pos = path.join("brain-engine/umap-positions.py");
+    let umap_edg = path.join("brain-engine/umap-edges.py");
+    if !umap_pos.exists() || !umap_edg.exists() {
+        return Err("umap-positions.py or umap-edges.py not found".to_string());
+    }
+    // Find python in venv or system
+    let python = if path.join("brain-engine/.venv/bin/python3").exists() {
+        path.join("brain-engine/.venv/bin/python3").to_string_lossy().to_string()
+    } else {
+        "python3".to_string()
+    };
+    // Run in background thread
+    std::thread::spawn(move || {
+        let _ = std::process::Command::new(&python)
+            .arg(&umap_pos)
+            .current_dir(&path)
+            .output();
+        let _ = std::process::Command::new(&python)
+            .arg(&umap_edg)
+            .current_dir(&path)
+            .output();
+    });
+    Ok("Cosmos build started (UMAP positions + edges)".to_string())
+}
+
+#[tauri::command]
 fn start_brain_engine(brain_path: String) -> Result<String, String> {
     let path = PathBuf::from(&brain_path);
     let script = path.join("brain-engine/start.sh");
@@ -1037,6 +1065,7 @@ pub fn run() {
             save_settings,
             setup_brain,
             setup_brain_progress,
+            build_cosmos,
             start_brain_engine,
             stop_brain_engine,
             start_brain_api,

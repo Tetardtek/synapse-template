@@ -22,6 +22,7 @@ pub fn detect_services_v2(brain_path: &Path) -> Vec<ServiceInfo> {
         detect_brain_mcp(brain_path),
         detect_ollama(),
         detect_embedding(brain_path),
+        detect_cosmos(brain_path),
     ];
 
     for svc in &mut services {
@@ -276,14 +277,21 @@ fn detect_embedding(brain_path: &Path) -> ServiceInfo {
     // Get last embed info from brain.db (SQLite)
     let rows = super::sqlite_query(
         brain_path,
-        "SELECT COUNT(*) as cnt, MAX(updated_at) as last_update FROM embeddings",
+        "SELECT COUNT(*) as total, SUM(CASE WHEN indexed=1 THEN 1 ELSE 0 END) as indexed, MAX(updated_at) as last_update FROM embeddings",
     );
     let uptime = rows.first().and_then(|row| {
-        let cnt = row["cnt"].as_i64().unwrap_or(0);
+        let total = row["total"].as_i64().unwrap_or(0);
+        let indexed = row["indexed"].as_i64().unwrap_or(0);
         let date = row["last_update"].as_str().unwrap_or("?");
         let short_date = if date.len() >= 10 { &date[..10] } else { date };
-        if cnt > 0 {
-            Some(format!("{} chunks · {}", cnt, short_date))
+        if total > 0 {
+            if indexed == 0 {
+                Some(format!("{} chunks · 0 vectorized — Ollama required", total))
+            } else if indexed < total {
+                Some(format!("{}/{} vectorized · {}", indexed, total, short_date))
+            } else {
+                Some(format!("{} chunks · {}", total, short_date))
+            }
         } else {
             None
         }
@@ -295,6 +303,50 @@ fn detect_embedding(brain_path: &Path) -> ServiceInfo {
         pid: None,
         uptime,
         can_start: true,
+        can_stop: false,
+        cron: None,
+        managed_by: None,
+    }
+}
+
+fn detect_cosmos(brain_path: &Path) -> ServiceInfo {
+    let has_scripts = brain_path.join("brain-engine/umap-positions.py").exists()
+        && brain_path.join("brain-engine/umap-edges.py").exists();
+
+    if !has_scripts {
+        return ServiceInfo {
+            name: "Cosmos".to_string(),
+            status: "unavailable".to_string(),
+            pid: None,
+            uptime: None,
+            can_start: false,
+            can_stop: false,
+            cron: None,
+            managed_by: None,
+        };
+    }
+
+    // Check if positions exist in brain.db
+    let rows = super::sqlite_query(
+        brain_path,
+        "SELECT COUNT(*) as cnt FROM embeddings WHERE x IS NOT NULL",
+    );
+    let positioned = rows.first()
+        .and_then(|r| r["cnt"].as_i64())
+        .unwrap_or(0);
+
+    let uptime = if positioned > 0 {
+        Some(format!("{} points", positioned))
+    } else {
+        Some("not computed".to_string())
+    };
+
+    ServiceInfo {
+        name: "Cosmos".to_string(),
+        status: if positioned > 0 { "ready" } else { "stopped" }.to_string(),
+        pid: None,
+        uptime,
+        can_start: positioned == 0,
         can_stop: false,
         cron: None,
         managed_by: None,

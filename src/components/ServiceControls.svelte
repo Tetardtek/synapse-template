@@ -31,6 +31,7 @@
     "Brain MCP":    { start: "start_brain_mcp",    stop: "stop_brain_mcp",    needsBrainPath: true, icon: "🧠" },
     "Ollama":       { start: "start_ollama",       stop: "stop_ollama",       needsBrainPath: false, icon: "🦙" },
     "Embedding":    { start: "start_embedding",    stop: "stop_embedding",    needsBrainPath: true, icon: "🔍" },
+    "Cosmos":       { start: "build_cosmos",       stop: "build_cosmos",       needsBrainPath: true, icon: "🌌" },
   };
 
   let services: ServiceInfo[] = $state([]);
