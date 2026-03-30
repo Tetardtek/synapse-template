@@ -8,7 +8,6 @@
   import ProjectDetail from "./ProjectDetail.svelte";
   import ProjectsGrid from "./ProjectsGrid.svelte";
   import AgentsView from "./AgentsView.svelte";
-  import AdrView from "./AdrView.svelte";
   import SessionsView from "./SessionsView.svelte";
   import OverviewView from "./OverviewView.svelte";
   import IntentionsView from "./IntentionsView.svelte";
@@ -16,17 +15,11 @@
   import IntentionEditor from "./IntentionEditor.svelte";
   import CosmosView from "./CosmosView.svelte";
   import BrainFileView from "./BrainFileView.svelte";
-  import CoachView from "./CoachView.svelte";
   import SettingsView from "./SettingsView.svelte";
   import TodosView from "./TodosView.svelte";
-  import HandoffsView from "./HandoffsView.svelte";
-  import WorkspaceView from "./WorkspaceView.svelte";
   import BacklogView from "./BacklogView.svelte";
   import FocusView from "./FocusView.svelte";
-  import WorkflowsView from "./WorkflowsView.svelte";
-  import PulseView from "./PulseView.svelte";
   import KernelView from "./KernelView.svelte";
-  import AnalyticsView from "./AnalyticsView.svelte";
   import { startPolling, stopPolling } from "../lib/notifications";
   import { onMount } from "svelte";
 
@@ -111,10 +104,9 @@
     if (typeof prev === "string") {
       const labels: Record<string, string> = {
         dashboard: "Hub", projects: "Projects", intentions: "Intentions",
-        adrs: "ADR", focus: "Focus", todos: "Todos", agents: "Agents",
+        focus: "Focus", todos: "Todos", agents: "Agents",
         sessions: "Sessions", overview: "Overview", wiki: "Wiki",
-        cosmos: "Cosmos", coach: "Coach", handoffs: "Handoffs",
-        workspace: "Workspace", backlog: "Backlog", workflows: "Workflows", settings: "Settings",
+        cosmos: "Cosmos", backlog: "Backlog", settings: "Settings",
       };
       return labels[prev] || "Hub";
     }
@@ -218,19 +210,11 @@
 
     <div class="nav-group">
       <span class="group-label">Brain</span>
-      <button class="nav-item" class:active={currentView === "pulse"} onclick={() => navigate("pulse")}>💜 Pulse</button>
+      <button class="nav-item" class:active={currentView === "dashboard"} onclick={() => navigate("dashboard")}>🏠 Hub</button>
+      <button class="nav-item" class:active={currentView === "focus"} onclick={() => navigate("focus")}>🎯 Focus</button>
       <button class="nav-item" class:active={currentView === "sessions"} onclick={() => navigate("sessions")}>⏱️ Sessions</button>
       <button class="nav-item" class:active={currentView === "kernel"} onclick={() => navigate("kernel")}>⚙️ Kernel</button>
-      <button class="nav-item" class:active={currentView === "analytics"} onclick={() => navigate("analytics")}>📈 Analytics</button>
       <button class="nav-item" class:active={currentView === "cosmos"} onclick={() => navigate("cosmos")}>🌌 Cosmos</button>
-    </div>
-
-    <div class="nav-group">
-      <span class="group-label">Pilotage</span>
-      <button class="nav-item" class:active={currentView === "dashboard"} onclick={() => navigate("dashboard")}>🏠 Hub</button>
-      <button class="nav-item" class:active={currentView === "now"} onclick={() => navigate("now")}>⏱️ Now</button>
-      <button class="nav-item" class:active={currentView === "focus"} onclick={() => navigate("focus")}>🎯 Focus</button>
-      <button class="nav-item" class:active={currentView === "coach"} onclick={() => navigate("coach")}>🎓 Coach</button>
     </div>
 
     <div class="nav-group">
@@ -238,8 +222,6 @@
       <button class="nav-item" class:active={currentView === "intentions" || (typeof currentView === "object" && "intention" in currentView)} onclick={() => navigate("intentions")}>📋 Intentions</button>
       <button class="nav-item" class:active={currentView === "todos"} onclick={() => navigate("todos")}>✅ Todos</button>
       <button class="nav-item" class:active={currentView === "projects" || (typeof currentView === "object" && "project" in currentView)} onclick={() => navigate("projects")}>📦 Projects</button>
-      <button class="nav-item" class:active={currentView === "handoffs"} onclick={() => navigate("handoffs")}>🤝 Handoffs</button>
-      <button class="nav-item" class:active={currentView === "workspace"} onclick={() => navigate("workspace")}>🗂️ Workspace</button>
       <button class="nav-item" class:active={currentView === "backlog"} onclick={() => navigate("backlog")}>🔭 Backlog</button>
     </div>
 
@@ -247,10 +229,7 @@
       <span class="group-label">Systeme</span>
       <button class="nav-item" class:active={currentView === "overview"} onclick={() => navigate("overview")}>📊 Overview</button>
       <button class="nav-item" class:active={currentView === "agents"} onclick={() => navigate("agents")}>🧠 Agents</button>
-      <button class="nav-item" class:active={currentView === "adrs" || (typeof currentView === "object" && "adr" in currentView)} onclick={() => navigate("adrs")}>📋 ADR</button>
       <button class="nav-item" class:active={currentView === "wiki"} onclick={() => navigate("wiki")}>📚 Wiki</button>
-      <button class="nav-item" class:active={currentView === "story"} onclick={() => navigate("story")}>📖 Changelog</button>
-      <button class="nav-item" class:active={currentView === "workflows"} onclick={() => navigate("workflows")}>⚙️ Workflows</button>
     </div>
 
     <div class="nav-spacer"></div>
@@ -296,12 +275,6 @@
           {navigate}
           focusIntention={currentView.intention}
         />
-      {:else if typeof currentView === "object" && "adr" in currentView && profile.brainPath}
-        <AdrView
-          brainPath={profile.brainPath}
-          onBack={goBack}
-          focusAdr={currentView.adr}
-        />
       {:else if currentView === "projects" && profile.brainPath}
         <ProjectsGrid
           brainPath={profile.brainPath}
@@ -310,16 +283,10 @@
         />
       {:else if currentView === "agents" && profile.brainPath}
         <AgentsView brainPath={profile.brainPath} onBack={goBack} />
-      {:else if currentView === "adrs" && profile.brainPath}
-        <AdrView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "sessions" && profile.brainPath}
         <SessionsView brainPath={profile.brainPath} onBack={goBack} />
-      {:else if currentView === "pulse" && profile.brainPath}
-        <PulseView brainPath={profile.brainPath} onBack={goBack} {navigate} {refreshTick} />
       {:else if currentView === "kernel" && profile.brainPath}
         <KernelView brainPath={profile.brainPath} onBack={goBack} {navigate} {refreshTick} />
-      {:else if currentView === "analytics" && profile.brainPath}
-        <AnalyticsView brainPath={profile.brainPath} onBack={goBack} {navigate} {refreshTick} />
       {:else if currentView === "overview" && profile.brainPath}
         <OverviewView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "cosmos" && profile.brainPath}
@@ -330,18 +297,10 @@
         <BrainFileView brainPath={profile.brainPath} relative="now.md" title="Now" icon="⏱️" onBack={goBack} />
       {:else if currentView === "focus" && profile.brainPath}
         <FocusView brainPath={profile.brainPath} onBack={goBack} onSelectProject={(slug) => navigate({ project: slug })} {navigate} />
-      {:else if currentView === "coach" && profile.brainPath}
-        <CoachView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "todos" && profile.brainPath}
         <TodosView brainPath={profile.brainPath} onBack={goBack} {navigate} />
-      {:else if currentView === "handoffs" && profile.brainPath}
-        <HandoffsView brainPath={profile.brainPath} onBack={goBack} {navigate} />
-      {:else if currentView === "workspace" && profile.brainPath}
-        <WorkspaceView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "backlog" && profile.brainPath}
         <BacklogView brainPath={profile.brainPath} onBack={goBack} {navigate} />
-      {:else if currentView === "workflows" && profile.brainPath}
-        <WorkflowsView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "story" && profile.brainPath}
         <BrainFileView brainPath={profile.brainPath} relative="wiki/CHANGELOG.md" title="Changelog" icon="📖" onBack={goBack} />
       {:else if currentView === "settings"}
