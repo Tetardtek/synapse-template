@@ -9,7 +9,7 @@ describe("profiles", () => {
   });
 
   it("demo profile has MCP endpoint", () => {
-    expect(DEFAULT_PROFILES[0].endpoint).toContain("brain.tetardtek.com");
+    expect(DEFAULT_PROFILES[0].endpoint).toContain("/mcp/");
   });
 
   it("profile interface has required fields", () => {

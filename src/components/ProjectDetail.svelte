@@ -92,7 +92,7 @@
 
   function isUrl(val: string): boolean {
     const clean = val.replace(/`/g, "").trim();
-    return clean.startsWith("http://") || clean.startsWith("https://") || clean.includes(".tetardtek.com");
+    return clean.startsWith("http://") || clean.startsWith("https://");
   }
 
   function cleanUrl(val: string): string {

@@ -3,7 +3,8 @@
 # Bind this script to a COSMIC shortcut (Super+Shift+S recommended)
 
 APP_NAME="synapse"
-BINARY="$HOME/Dev/Gitea/synapse/src-tauri/target/release/$APP_NAME"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BINARY="$SCRIPT_DIR/../src-tauri/target/release/$APP_NAME"
 
 if pgrep -f "target/release/$APP_NAME" > /dev/null 2>&1; then
   # App is running — toggle via window focus

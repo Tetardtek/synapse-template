@@ -2,7 +2,7 @@
 
 > Brain Native Desktop App — the bridge between you and your brain.
 
-Synapse is the first native desktop client for a self-hosted cognitive API. It connects to your [Brain](https://git.tetardtek.com/Tetardtek/brain) via direct file access (local) or MCP (remote) — the same data Claude Code reads during sessions.
+Synapse is the first native desktop client for a self-hosted cognitive API. It connects to your Brain via direct file access (local) or MCP (remote) — the same data Claude Code reads during sessions.
 
 Not a markdown viewer. Not a web wrapper. A native app that speaks to a cognitive system.
 
@@ -132,7 +132,7 @@ Global brain search in the header bar.
 ### Development
 
 ```bash
-git clone git@git.tetardtek.com:Tetardtek/synapse.git
+git clone https://github.com/YOUR-ORG/synapse-template.git synapse
 cd synapse
 npm install
 cargo tauri dev
@@ -156,7 +156,7 @@ Use your compositor's custom shortcut settings instead:
 
 **COSMIC**: Settings → Keyboard → Custom Shortcuts → add:
 - Shortcut: `Super+Shift+S`
-- Command: `bash ~/Dev/Gitea/synapse/scripts/toggle-synapse.sh`
+- Command: `bash /path/to/synapse/scripts/toggle-synapse.sh`
 
 ---
 

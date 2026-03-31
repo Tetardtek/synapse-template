@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/nickelpack/tauri/v2/tooling/cli/schema.json",
   "productName": "Synapse",
   "version": "0.8.1",
-  "identifier": "com.tetardtek.synapse",
+  "identifier": "com.example.synapse",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

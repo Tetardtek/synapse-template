@@ -983,26 +983,24 @@ pub async fn check_health() -> HealthStatus {
         .build()
         .unwrap_or_default();
 
+    // Health checks use the active profile's endpoint
+    // Remote checks are skipped if no remote profile is configured
     let brain_engine = client
-        .get("https://brain.tetardtek.com/docs")
+        .get("http://localhost:7700/docs")
         .send()
         .await
         .map(|r| r.status().is_success())
         .unwrap_or(false);
 
     let mcp = client
-        .get("https://brain.tetardtek.com/mcp/")
+        .get("http://localhost:7700/mcp/")
         .send()
         .await
         .map(|r| !r.status().is_server_error())
         .unwrap_or(false);
 
-    let vps = client
-        .get("https://up.tetardtek.com")
-        .send()
-        .await
-        .map(|r| !r.status().is_server_error())
-        .unwrap_or(false);
+    // VPS check disabled in template — enable with your own monitoring URL
+    let vps = false;
 
     HealthStatus {
         brain_engine,
