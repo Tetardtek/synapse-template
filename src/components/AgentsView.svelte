@@ -25,6 +25,8 @@
   let domainFilter = $state("all");
   let typeFilter = $state("all");
   let statusFilter: "all" | "active" = $state("all");
+  let tierFilter = $state("all");
+  let showLocked = $state(true);
   let expandedAgent: string | null = $state(null);
 
   async function load() {
@@ -40,13 +42,22 @@
     [...new Set(agents.map(a => a.agent_type).filter(Boolean))].sort()
   );
 
+  let allTiers = $derived(
+    [...new Set(agents.map(a => a.required_tier).filter(Boolean))].sort((a, b) => (TIER_LEVELS[a] ?? 0) - (TIER_LEVELS[b] ?? 0))
+  );
+
   let filtered = $derived.by(() => {
     let result = [...agents];
     if (statusFilter === "active") result = result.filter(a => a.status === "active");
     if (domainFilter !== "all") result = result.filter(a => a.domain === domainFilter);
     if (typeFilter !== "all") result = result.filter(a => a.agent_type === typeFilter);
+    if (tierFilter !== "all") result = result.filter(a => a.required_tier === tierFilter);
+    if (!showLocked) result = result.filter(a => !isTierLocked(a.required_tier));
     return result;
   });
+
+  let lockedCount = $derived(agents.filter(a => isTierLocked(a.required_tier)).length);
+  let unlockedCount = $derived(agents.length - lockedCount);
 
   function domainIcon(domain: string): string {
     switch (domain) {
@@ -134,9 +145,29 @@
       {/each}
     </div>
     <div class="filter-group">
+      <span class="toolbar-label">Tier</span>
+      <button class="chip" class:active={tierFilter === "all"} onclick={() => (tierFilter = "all")}>All</button>
+      {#each allTiers as t}
+        <button
+          class="chip"
+          class:active={tierFilter === t}
+          style={tierFilter === t ? `border-color: ${tierBadgeColor(t)}; color: ${tierBadgeColor(t)}` : ""}
+          onclick={() => (tierFilter = tierFilter === t ? "all" : t)}
+        >
+          {t}
+        </button>
+      {/each}
+    </div>
+    <div class="filter-group">
       <span class="toolbar-label">Status</span>
       <button class="chip" class:active={statusFilter === "all"} onclick={() => (statusFilter = "all")}>All</button>
       <button class="chip" class:active={statusFilter === "active"} onclick={() => (statusFilter = "active")}>🟢 Active</button>
+    </div>
+    <div class="filter-group">
+      <label class="toggle-locked">
+        <input type="checkbox" bind:checked={showLocked} />
+        <span class="toggle-label">{showLocked ? `🔒 ${lockedCount} locked` : `${unlockedCount} unlocked`}</span>
+      </label>
     </div>
   </div>
 
@@ -255,6 +286,10 @@
   .meta-row { display: flex; justify-content: space-between; font-size: 0.7rem }
   .meta-label { color: var(--text-muted) }
   .meta-value { color: var(--text-primary); font-family: var(--font-mono) }
+
+  .toggle-locked { display: flex; align-items: center; gap: 0.4rem; cursor: pointer }
+  .toggle-locked input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent-violet); cursor: pointer }
+  .toggle-label { font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-mono) }
 
   .empty { grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 2rem; font-style: italic }
 </style>
