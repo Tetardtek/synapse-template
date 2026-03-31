@@ -107,11 +107,33 @@ pub struct AgentInfo {
     pub agent_type: String,
     pub context_tier: String,
     pub description: String,
+    pub required_tier: String,
+}
+
+/// Read CATALOG.yml and return a map of agent_id → tier
+fn read_catalog_tiers(brain_path: &Path) -> std::collections::HashMap<String, String> {
+    let mut map = std::collections::HashMap::new();
+    let catalog = brain_path.join("agents/CATALOG.yml");
+    if let Ok(content) = fs::read_to_string(&catalog) {
+        let mut current_id = String::new();
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if let Some(val) = trimmed.strip_prefix("- id:") {
+                current_id = val.trim().to_string();
+            } else if let Some(val) = trimmed.strip_prefix("tier:") {
+                if !current_id.is_empty() {
+                    map.insert(current_id.clone(), val.trim().to_string());
+                }
+            }
+        }
+    }
+    map
 }
 
 pub fn list_agents(brain_path: &Path) -> Vec<AgentInfo> {
     let dir = brain_path.join("agents");
     let mut agents = Vec::new();
+    let catalog_tiers = read_catalog_tiers(brain_path);
 
     if let Ok(entries) = fs::read_dir(&dir) {
         for entry in entries.flatten() {
@@ -157,6 +179,7 @@ pub fn list_agents(brain_path: &Path) -> Vec<AgentInfo> {
                     }
                 }
 
+                let required_tier = catalog_tiers.get(&name).cloned().unwrap_or_else(|| "free".to_string());
                 agents.push(AgentInfo {
                     name,
                     status,
@@ -164,6 +187,7 @@ pub fn list_agents(brain_path: &Path) -> Vec<AgentInfo> {
                     agent_type,
                     context_tier,
                     description,
+                    required_tier,
                 });
             }
         }

@@ -1,10 +1,25 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
 
-  interface Props { brainPath: string; onBack: () => void }
-  let { brainPath, onBack }: Props = $props();
+  interface Props { brainPath: string; onBack: () => void; activeTier?: string }
+  let { brainPath, onBack, activeTier = "free" }: Props = $props();
 
-  interface Agent { name: string; status: string; domain: string; agent_type: string; context_tier: string; description: string }
+  const TIER_LEVELS: Record<string, number> = { free: 0, featured: 1, pro: 2, full: 3, owner: 3 };
+  function isTierLocked(requiredTier: string): boolean {
+    return (TIER_LEVELS[requiredTier] ?? 0) > (TIER_LEVELS[activeTier] ?? 0);
+  }
+
+  function tierBadgeColor(tier: string): string {
+    switch (tier) {
+      case "free": return "var(--accent-green, #4ade80)";
+      case "featured": return "var(--accent-blue, #60a5fa)";
+      case "pro": return "var(--accent-orange, #fb923c)";
+      case "full": case "owner": return "var(--accent-violet, #a78bfa)";
+      default: return "var(--text-muted)";
+    }
+  }
+
+  interface Agent { name: string; status: string; domain: string; agent_type: string; context_tier: string; description: string; required_tier: string }
 
   let agents: Agent[] = $state([]);
   let domainFilter = $state("all");
@@ -128,15 +143,22 @@
   <!-- Grid -->
   <div class="grid">
     {#each filtered as agent}
+      {@const locked = isTierLocked(agent.required_tier)}
       <button
         class="agent-card"
         class:expanded={expandedAgent === agent.name}
+        class:locked
         style="--domain-color: {domainColor(agent.domain)}"
         onclick={() => (expandedAgent = expandedAgent === agent.name ? null : agent.name)}
       >
         <div class="card-top">
-          <span class="dot" class:active={agent.status === "active"}></span>
+          {#if locked}
+            <span class="lock-icon">🔒</span>
+          {:else}
+            <span class="dot" class:active={agent.status === "active"}></span>
+          {/if}
           <span class="agent-name">{agent.name}</span>
+          <span class="tier-chip" style="color: {tierBadgeColor(agent.required_tier)}; border-color: {tierBadgeColor(agent.required_tier)}">{agent.required_tier}</span>
         </div>
 
         {#if expandedAgent === agent.name}
@@ -214,8 +236,12 @@
   }
   .agent-card:hover { border-color: var(--accent-violet); border-left-color: var(--domain-color); background: var(--bg-tertiary) }
   .agent-card.expanded { border-color: var(--accent-violet); border-left-color: var(--domain-color); background: var(--bg-tertiary) }
+  .agent-card.locked { opacity: 0.55 }
+  .agent-card.locked:hover { opacity: 0.75 }
 
   .card-top { display: flex; align-items: center; gap: 0.5rem }
+  .lock-icon { font-size: 0.7rem; flex-shrink: 0 }
+  .tier-chip { font-size: 0.55rem; padding: 0.05rem 0.3rem; border: 1px solid; border-radius: 8px; margin-left: auto; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.03em }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0 }
   .dot.active { background: var(--accent-green) }
   .agent-name { font-weight: 600; font-size: 0.85rem; font-family: var(--font-mono) }

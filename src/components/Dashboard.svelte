@@ -70,6 +70,7 @@
   let extras: HubExtras | null = $state(null);
   let error = $state("");
   let lastUpdate = $state("");
+  let currentTier = $state("free");
   let currentView: ViewState = $state("dashboard");
   let viewHistory: ViewState[] = $state([]);
   let refreshTick = $state(0);
@@ -154,14 +155,16 @@
   async function fetchState() {
     if (!profile.brainPath) return;
     try {
-      const [result, hubExtras, todos] = await Promise.all([
+      const [result, hubExtras, todos, tier] = await Promise.all([
         invoke("get_brain_state", { brainPath: profile.brainPath }) as Promise<BrainState>,
         invoke("get_hub_extras", { brainPath: profile.brainPath }) as Promise<HubExtras>,
         invoke("get_todos_detail", { brainPath: profile.brainPath }) as Promise<TodoFileDetail[]>,
+        invoke("get_tier", { brainPath: profile.brainPath }) as Promise<string>,
       ]);
       state = result;
       extras = hubExtras;
       todoFiles = todos;
+      currentTier = tier;
       justChecked = new Set();
       error = "";
       lastUpdate = new Date().toLocaleTimeString("fr-FR", {
@@ -282,7 +285,7 @@
           onBack={goBack}
         />
       {:else if currentView === "agents" && profile.brainPath}
-        <AgentsView brainPath={profile.brainPath} onBack={goBack} />
+        <AgentsView brainPath={profile.brainPath} onBack={goBack} activeTier={currentTier} />
       {:else if currentView === "sessions" && profile.brainPath}
         <SessionsView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "kernel" && profile.brainPath}
