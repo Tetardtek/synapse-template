@@ -21,6 +21,7 @@
   import FocusView from "./FocusView.svelte";
   import KernelView from "./KernelView.svelte";
   import { startPolling, stopPolling } from "../lib/notifications";
+  import { getViewsByGroup, getViewLabel, tierColor, type Tier } from "../lib/view-catalog";
   import { onMount } from "svelte";
 
   interface Props {
@@ -70,7 +71,8 @@
   let extras: HubExtras | null = $state(null);
   let error = $state("");
   let lastUpdate = $state("");
-  let currentTier = $state("free");
+  let currentTier: Tier = $state("free" as Tier);
+  let viewGroups = $derived(getViewsByGroup(currentTier));
   let currentView: ViewState = $state("dashboard");
   let viewHistory: ViewState[] = $state([]);
   let refreshTick = $state(0);
@@ -102,15 +104,7 @@
   function getBackLabel(): string {
     if (viewHistory.length === 0) return "Hub";
     const prev = viewHistory[viewHistory.length - 1];
-    if (typeof prev === "string") {
-      const labels: Record<string, string> = {
-        dashboard: "Hub", projects: "Projects", intentions: "Intentions",
-        focus: "Focus", todos: "Todos", agents: "Agents",
-        sessions: "Sessions", overview: "Overview", wiki: "Wiki",
-        cosmos: "Cosmos", backlog: "Backlog", settings: "Settings",
-      };
-      return labels[prev] || "Hub";
-    }
+    if (typeof prev === "string") return getViewLabel(prev);
     if ("project" in prev) return prev.project;
     if ("intention" in prev) return prev.intention;
     if ("adr" in prev) return prev.adr;
@@ -211,29 +205,27 @@
       <button class="refresh-btn" onclick={globalRefresh} title="Refresh">↻</button>
     </div>
 
-    <div class="nav-group">
-      <span class="group-label">Brain</span>
-      <button class="nav-item" class:active={currentView === "dashboard"} onclick={() => navigate("dashboard")}>🏠 Hub</button>
-      <button class="nav-item" class:active={currentView === "focus"} onclick={() => navigate("focus")}>🎯 Focus</button>
-      <button class="nav-item" class:active={currentView === "sessions"} onclick={() => navigate("sessions")}>⏱️ Sessions</button>
-      <button class="nav-item" class:active={currentView === "kernel"} onclick={() => navigate("kernel")}>⚙️ Kernel</button>
-      <button class="nav-item" class:active={currentView === "cosmos"} onclick={() => navigate("cosmos")}>🌌 Cosmos</button>
-    </div>
-
-    <div class="nav-group">
-      <span class="group-label">Travail</span>
-      <button class="nav-item" class:active={currentView === "intentions" || (typeof currentView === "object" && "intention" in currentView)} onclick={() => navigate("intentions")}>📋 Intentions</button>
-      <button class="nav-item" class:active={currentView === "todos"} onclick={() => navigate("todos")}>✅ Todos</button>
-      <button class="nav-item" class:active={currentView === "projects" || (typeof currentView === "object" && "project" in currentView)} onclick={() => navigate("projects")}>📦 Projects</button>
-      <button class="nav-item" class:active={currentView === "backlog"} onclick={() => navigate("backlog")}>🔭 Backlog</button>
-    </div>
-
-    <div class="nav-group">
-      <span class="group-label">Systeme</span>
-      <button class="nav-item" class:active={currentView === "overview"} onclick={() => navigate("overview")}>📊 Overview</button>
-      <button class="nav-item" class:active={currentView === "agents"} onclick={() => navigate("agents")}>🧠 Agents</button>
-      <button class="nav-item" class:active={currentView === "wiki"} onclick={() => navigate("wiki")}>📚 Wiki</button>
-    </div>
+    {#each viewGroups as { label, views }}
+      <div class="nav-group">
+        <span class="group-label">{label}</span>
+        {#each views as v}
+          {@const isActive = currentView === v.id
+            || (v.id === "intentions" && typeof currentView === "object" && "intention" in currentView)
+            || (v.id === "projects" && typeof currentView === "object" && "project" in currentView)
+            || (v.id === "adrs" && typeof currentView === "object" && "adr" in currentView)}
+          <button
+            class="nav-item"
+            class:active={isActive}
+            class:locked={v.locked}
+            onclick={() => !v.locked && navigate(v.id)}
+            title={v.locked ? `Requires ${v.tier} tier` : v.label}
+          >
+            {v.icon} {v.label}
+            {#if v.locked}<span class="nav-lock">🔒</span>{/if}
+          </button>
+        {/each}
+      </div>
+    {/each}
 
     <div class="nav-spacer"></div>
 
@@ -611,6 +603,19 @@
     color: var(--accent-violet);
     border-left-color: var(--accent-violet);
     background: rgba(201, 160, 255, 0.08);
+  }
+
+  .nav-item.locked {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .nav-item.locked:hover {
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .nav-lock {
+    font-size: 0.55rem;
+    margin-left: auto;
   }
 
   .nav-spacer { flex: 1 }
