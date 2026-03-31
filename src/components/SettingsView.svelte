@@ -175,6 +175,19 @@
       <h3>📋 Synapse Changelog</h3>
       <div class="changelog">
         <div class="cl-version">
+          <span class="cl-tag">v0.9.0</span>
+          <span class="cl-date">2026-03-31</span>
+        </div>
+        <ul class="cl-list">
+          <li>Tier Gate UI — edit API key + validate dans KernelView</li>
+          <li>Agents tier-aware — badge tier color-coded + 🔒 locked agents</li>
+          <li>Filtre par tier + toggle show/hide locked agents</li>
+          <li>Global refresh auto apres changement de tier</li>
+          <li>Audit distribution — 8 traces perso nettoyees</li>
+          <li>Health checks → localhost (template-ready, zero remote dependency)</li>
+          <li>Cosmos embarque — 829 embeddings UMAP des le fresh fork</li>
+        </ul>
+        <div class="cl-version">
           <span class="cl-tag">v0.8.1</span>
           <span class="cl-date">2026-03-29</span>
         </div>
