@@ -39,10 +39,10 @@ export const VIEW_CATALOG: ViewEntry[] = [
 
   // — Systeme
   { id: "overview",  label: "Overview",  icon: "📊", group: "systeme", tier: "pro" },
-  { id: "docs",      label: "Docs",      icon: "📖", group: "systeme", tier: "free" },
-  { id: "agents",    label: "Agents",    icon: "🧠", group: "systeme", tier: "free" },
-  { id: "adrs",      label: "ADR",       icon: "📋", group: "systeme", tier: "full" },
-  { id: "wiki",      label: "Wiki",      icon: "📚", group: "systeme", tier: "free" },
+  { id: "docs",      label: "Guide",          icon: "📖", group: "systeme", tier: "free" },
+  { id: "agents",    label: "Agents",         icon: "🧠", group: "systeme", tier: "free" },
+  { id: "wiki",      label: "Wiki (technique)", icon: "📚", group: "systeme", tier: "free" },
+  { id: "adrs",      label: "ADR",            icon: "📋", group: "systeme", tier: "full" },
 ];
 
 /** Group order for sidebar rendering */
