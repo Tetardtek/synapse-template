@@ -97,6 +97,64 @@ pub fn read_wiki_content(brain_path: &Path, slug: &str) -> Option<String> {
     Some(strip_frontmatter(&content))
 }
 
+// ==================== Docs (human guides) ====================
+
+#[derive(Serialize, Clone)]
+pub struct DocPage {
+    pub slug: String,
+    pub title: String,
+    pub preview: String,
+}
+
+pub fn list_docs(brain_path: &Path) -> Vec<DocPage> {
+    let dir = brain_path.join("docs");
+    let mut pages = Vec::new();
+
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("md") {
+                continue;
+            }
+            let slug = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+            if slug.is_empty() { continue; }
+
+            let content = fs::read_to_string(&path).unwrap_or_default();
+            let clean = strip_frontmatter(&content);
+
+            // Title = first # line or filename
+            let title = clean.lines()
+                .find(|l| l.starts_with("# "))
+                .map(|l| l.trim_start_matches("# ").to_string())
+                .unwrap_or_else(|| slug.replace('-', " "));
+
+            // Preview = first non-empty, non-heading line
+            let preview = clean.lines()
+                .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with('>') && !l.starts_with("---"))
+                .next()
+                .unwrap_or("")
+                .chars().take(120)
+                .collect::<String>();
+
+            pages.push(DocPage { slug, title, preview });
+        }
+    }
+
+    // README first, then alphabetical
+    pages.sort_by(|a, b| {
+        let a_readme = a.slug == "README";
+        let b_readme = b.slug == "README";
+        b_readme.cmp(&a_readme).then(a.title.cmp(&b.title))
+    });
+    pages
+}
+
+pub fn read_doc_content(brain_path: &Path, slug: &str) -> Option<String> {
+    let path = brain_path.join(format!("docs/{}.md", slug));
+    let content = fs::read_to_string(&path).ok()?;
+    Some(strip_frontmatter(&content))
+}
+
 // ==================== Agents ====================
 
 #[derive(Serialize, Clone)]

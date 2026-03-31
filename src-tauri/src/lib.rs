@@ -175,6 +175,19 @@ fn check_alerts(brain_path: String) -> Vec<BrainAlert> {
     brain::views::check_alerts(&PathBuf::from(&brain_path))
 }
 
+// ==================== Docs ====================
+
+#[tauri::command]
+fn get_docs(brain_path: String) -> Vec<brain::views::DocPage> {
+    brain::views::list_docs(&PathBuf::from(&brain_path))
+}
+
+#[tauri::command]
+fn read_doc_page(brain_path: String, slug: String) -> Result<String, String> {
+    brain::views::read_doc_content(&PathBuf::from(&brain_path), &slug)
+        .ok_or_else(|| format!("Doc '{}' not found", slug))
+}
+
 // ==================== Tier gate ====================
 
 #[tauri::command]
@@ -1109,6 +1122,8 @@ pub fn run() {
             stop_ollama,
             start_embedding,
             stop_embedding,
+            get_docs,
+            read_doc_page,
             get_tier,
             get_api_key,
             save_api_key,

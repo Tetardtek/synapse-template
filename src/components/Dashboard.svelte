@@ -27,6 +27,7 @@
   import WorkspaceView from "./WorkspaceView.svelte";
   import HandoffsView from "./HandoffsView.svelte";
   import AdrView from "./AdrView.svelte";
+  import DocsView from "./DocsView.svelte";
   import { startPolling, stopPolling } from "../lib/notifications";
   import { getViewsByGroup, getViewLabel, tierColor, type Tier } from "../lib/view-catalog";
   import { onMount } from "svelte";
@@ -317,6 +318,8 @@
         <WorkspaceView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "handoffs" && profile.brainPath}
         <HandoffsView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "docs" && profile.brainPath}
+        <DocsView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "adrs" && profile.brainPath}
         <AdrView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "settings"}
