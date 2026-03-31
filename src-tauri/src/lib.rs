@@ -175,6 +175,39 @@ fn check_alerts(brain_path: String) -> Vec<BrainAlert> {
     brain::views::check_alerts(&PathBuf::from(&brain_path))
 }
 
+// ==================== Tier gate ====================
+
+#[tauri::command]
+fn get_tier(brain_path: String) -> String {
+    brain::read_tier(&PathBuf::from(&brain_path))
+}
+
+#[tauri::command]
+fn get_api_key(brain_path: String) -> String {
+    brain::read_api_key(&PathBuf::from(&brain_path))
+}
+
+#[tauri::command]
+fn save_api_key(brain_path: String, key: String) -> Result<String, String> {
+    brain::write_api_key(&PathBuf::from(&brain_path), &key)?;
+    // Run key-guardian to validate the key and update feature_set
+    let script = PathBuf::from(&brain_path).join("scripts/key-guardian.sh");
+    if script.exists() {
+        let output = std::process::Command::new("bash")
+            .arg(&script)
+            .current_dir(&brain_path)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            // key-guardian returns exit 0 even for free tier — non-zero = real error
+            return Err(format!("key-guardian: {}", stderr.trim()));
+        }
+    }
+    // Re-read the tier after validation
+    Ok(brain::read_tier(&PathBuf::from(&brain_path)))
+}
+
 // ==================== App info ====================
 
 #[tauri::command]
@@ -1076,6 +1109,9 @@ pub fn run() {
             stop_ollama,
             start_embedding,
             stop_embedding,
+            get_tier,
+            get_api_key,
+            save_api_key,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

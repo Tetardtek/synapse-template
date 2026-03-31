@@ -35,6 +35,13 @@
   let adrs: AdrInfo[] = $state([]);
   let loading = $state(true);
 
+  // Tier gate
+  let currentTier = $state("free");
+  let apiKey = $state("");
+  let apiKeyInput = $state("");
+  let tierSaving = $state(false);
+  let tierMessage = $state("");
+
   // Valid statuses for filtering
   const VALID_AGENT_STATUS = new Set(["active", "draft", "stable", "retired", "experimental"]);
   const VALID_ADR_STATUS = new Set(["accepted", "proposed", "deprecated", "superseded", "draft", "identified"]);
@@ -49,6 +56,47 @@
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 5)
   );
+
+  function tierColor(tier: string): string {
+    switch (tier) {
+      case "free": return "var(--accent-green, #4ade80)";
+      case "featured": return "var(--accent-blue, #60a5fa)";
+      case "pro": return "var(--accent-orange, #fb923c)";
+      case "full": return "var(--accent-violet, #a78bfa)";
+      default: return "var(--text-muted)";
+    }
+  }
+
+  async function saveApiKey() {
+    tierSaving = true;
+    tierMessage = "";
+    try {
+      const newTier = await invoke("save_api_key", { brainPath, key: apiKeyInput }) as string;
+      currentTier = newTier;
+      apiKey = apiKeyInput;
+      tierMessage = `✅ Tier: ${newTier}`;
+    } catch (e) {
+      tierMessage = `❌ ${e}`;
+    }
+    tierSaving = false;
+    setTimeout(() => tierMessage = "", 4000);
+  }
+
+  async function clearApiKey() {
+    apiKeyInput = "";
+    tierSaving = true;
+    tierMessage = "";
+    try {
+      const newTier = await invoke("save_api_key", { brainPath, key: "" }) as string;
+      currentTier = newTier;
+      apiKey = "";
+      tierMessage = "✅ Clé retirée — tier: free";
+    } catch (e) {
+      tierMessage = `❌ ${e}`;
+    }
+    tierSaving = false;
+    setTimeout(() => tierMessage = "", 4000);
+  }
 
   function groupBy<T>(arr: T[], fn: (item: T) => string): [string, number][] {
     const map = new Map<string, number>();
@@ -77,6 +125,11 @@
       state = s;
       agents = ag;
       adrs = ad;
+      // Load tier info
+      currentTier = await invoke("get_tier", { brainPath }) as string;
+      const key = await invoke("get_api_key", { brainPath }) as string;
+      apiKey = key;
+      apiKeyInput = key;
     } catch {}
     loading = false;
   }
@@ -111,6 +164,40 @@
       <div class="section">
         <h3>Services</h3>
         <ServiceControls brainPath={brainPath} />
+      </div>
+    </div>
+
+    <!-- Tier Gate -->
+    <div class="section">
+      <h3>Tier Gate</h3>
+      <div class="tier-row">
+        <div class="tier-current">
+          <span class="label">Tier actif</span>
+          <span class="tier-badge" style="border-color: {tierColor(currentTier)}; color: {tierColor(currentTier)}">{currentTier}</span>
+        </div>
+        <div class="tier-key">
+          <span class="label">Brain API Key</span>
+          <div class="key-input-row">
+            <input
+              type="password"
+              class="key-input"
+              placeholder="bk_live_..."
+              bind:value={apiKeyInput}
+              onkeydown={(e) => e.key === "Enter" && saveApiKey()}
+            />
+            {#if apiKeyInput !== apiKey}
+              <button class="key-btn validate" onclick={saveApiKey} disabled={tierSaving}>
+                {tierSaving ? "..." : "Valider"}
+              </button>
+            {/if}
+            {#if apiKey}
+              <button class="key-btn clear" onclick={clearApiKey} disabled={tierSaving}>✕</button>
+            {/if}
+          </div>
+          {#if tierMessage}
+            <span class="tier-message">{tierMessage}</span>
+          {/if}
+        </div>
       </div>
     </div>
 
@@ -202,4 +289,22 @@
   .recent-item:hover { border-color: var(--accent-violet) }
   .adr-title { font-size: 0.75rem; color: var(--text-primary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .adr-date { font-size: 0.6rem; color: var(--text-muted); font-family: var(--font-mono) }
+
+  .tier-row { display: flex; gap: 1.5rem; align-items: flex-start }
+  .tier-current { display: flex; flex-direction: column; gap: 0.3rem; min-width: 100px }
+  .tier-current .label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em }
+  .tier-badge { font-size: 1.1rem; font-weight: 700; font-family: var(--font-mono); padding: 0.3rem 0.8rem; border: 2px solid; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.05em; background: var(--bg-secondary) }
+  .tier-key { flex: 1; display: flex; flex-direction: column; gap: 0.3rem }
+  .tier-key .label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em }
+  .key-input-row { display: flex; gap: 0.4rem; align-items: center }
+  .key-input { flex: 1; padding: 0.35rem 0.6rem; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-primary); font-size: 0.8rem; font-family: var(--font-mono) }
+  .key-input:focus { border-color: var(--accent-violet); outline: none }
+  .key-input::placeholder { color: var(--text-muted); opacity: 0.5 }
+  .key-btn { padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font-size: 0.75rem; font-family: var(--font-mono); transition: all 0.2s }
+  .key-btn.validate { background: var(--accent-violet); border-color: var(--accent-violet); color: #fff }
+  .key-btn.validate:hover { opacity: 0.9 }
+  .key-btn.clear { background: var(--bg-secondary); color: var(--text-muted) }
+  .key-btn.clear:hover { border-color: var(--accent-red, #f87171); color: var(--accent-red, #f87171) }
+  .key-btn:disabled { opacity: 0.5; cursor: default }
+  .tier-message { font-size: 0.7rem; font-family: var(--font-mono) }
 </style>

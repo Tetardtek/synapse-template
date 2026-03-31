@@ -130,6 +130,70 @@ pub fn read_kernel_version(brain_path: &Path) -> String {
     "?".to_string()
 }
 
+/// Read tier from brain-compose.local.yml feature_set.
+pub fn read_tier(brain_path: &Path) -> String {
+    let local = brain_path.join("brain-compose.local.yml");
+    if let Ok(content) = fs::read_to_string(&local) {
+        let mut in_feature_set = false;
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with("feature_set:") {
+                in_feature_set = true;
+                continue;
+            }
+            if in_feature_set {
+                if !line.starts_with(' ') && !line.starts_with('\t') {
+                    in_feature_set = false;
+                    continue;
+                }
+                if let Some(val) = trimmed.strip_prefix("tier:") {
+                    return val.trim().trim_matches('\'').trim_matches('"').to_string();
+                }
+            }
+        }
+    }
+    "free".to_string()
+}
+
+/// Read brain_api_key from brain-compose.local.yml.
+pub fn read_api_key(brain_path: &Path) -> String {
+    let local = brain_path.join("brain-compose.local.yml");
+    if let Ok(content) = fs::read_to_string(&local) {
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if let Some(val) = trimmed.strip_prefix("brain_api_key:") {
+                let key = val.trim().trim_matches('\'').trim_matches('"');
+                if key != "null" && !key.is_empty() {
+                    return key.to_string();
+                }
+            }
+        }
+    }
+    String::new()
+}
+
+/// Write brain_api_key in brain-compose.local.yml (replace existing or add under active instance).
+pub fn write_api_key(brain_path: &Path, key: &str) -> Result<(), String> {
+    let local = brain_path.join("brain-compose.local.yml");
+    let content = fs::read_to_string(&local).map_err(|e| e.to_string())?;
+    let mut result = String::new();
+    let mut replaced = false;
+    for line in content.lines() {
+        if line.trim().starts_with("brain_api_key:") {
+            result.push_str(&format!("    brain_api_key: {}\n", if key.is_empty() { "null" } else { key }));
+            replaced = true;
+        } else {
+            result.push_str(line);
+            result.push('\n');
+        }
+    }
+    if !replaced {
+        // Shouldn't happen with a hydrated local.yml but handle gracefully
+        result.push_str(&format!("    brain_api_key: {}\n", if key.is_empty() { "null" } else { key }));
+    }
+    fs::write(&local, result).map_err(|e| e.to_string())
+}
+
 /// Read brain name from brain-compose.local.yml.
 pub fn read_brain_name(brain_path: &Path) -> String {
     let compose = brain_path.join("brain-compose.local.yml");
