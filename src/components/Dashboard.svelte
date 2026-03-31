@@ -20,6 +20,13 @@
   import BacklogView from "./BacklogView.svelte";
   import FocusView from "./FocusView.svelte";
   import KernelView from "./KernelView.svelte";
+  import CoachView from "./CoachView.svelte";
+  import AnalyticsView from "./AnalyticsView.svelte";
+  import PulseView from "./PulseView.svelte";
+  import WorkflowsView from "./WorkflowsView.svelte";
+  import WorkspaceView from "./WorkspaceView.svelte";
+  import HandoffsView from "./HandoffsView.svelte";
+  import AdrView from "./AdrView.svelte";
   import { startPolling, stopPolling } from "../lib/notifications";
   import { getViewsByGroup, getViewLabel, tierColor, type Tier } from "../lib/view-catalog";
   import { onMount } from "svelte";
@@ -298,6 +305,20 @@
         <BacklogView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "story" && profile.brainPath}
         <BrainFileView brainPath={profile.brainPath} relative="wiki/CHANGELOG.md" title="Changelog" icon="📖" onBack={goBack} />
+      {:else if currentView === "coach" && profile.brainPath}
+        <CoachView brainPath={profile.brainPath} onBack={goBack} {navigate} />
+      {:else if currentView === "analytics" && profile.brainPath}
+        <AnalyticsView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "pulse" && profile.brainPath}
+        <PulseView brainPath={profile.brainPath} onBack={goBack} {navigate} />
+      {:else if currentView === "workflows" && profile.brainPath}
+        <WorkflowsView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "workspace" && profile.brainPath}
+        <WorkspaceView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "handoffs" && profile.brainPath}
+        <HandoffsView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "adrs" && profile.brainPath}
+        <AdrView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "settings"}
         <SettingsView onBack={goBack} />
       {:else if currentView === "intentions" && profile.brainPath}
