@@ -160,6 +160,40 @@
       {/if}
     </section>
 
+    <!-- Help -->
+    <section class="card">
+      <h3>❓ Help</h3>
+      <div class="help-list">
+        <div class="help-item">
+          <span class="help-q">Comment connecter mon brain ?</span>
+          <span class="help-a">Au lancement, choisis "Local" et selectionne ton dossier brain. Synapse detecte automatiquement brain-compose.yml.</span>
+        </div>
+        <div class="help-item">
+          <span class="help-q">Comment changer de tier ?</span>
+          <span class="help-a">Va dans Kernel → Tier Gate → entre ta Brain API Key → Valider. Le tier se met a jour partout.</span>
+        </div>
+        <div class="help-item">
+          <span class="help-q">Pourquoi certaines vues sont grisees ?</span>
+          <span class="help-a">Ces vues requierent un tier superieur. Survole pour voir le tier requis. Upgrade ta cle pour debloquer.</span>
+        </div>
+        <div class="help-item">
+          <span class="help-q">Ou sont les docs du brain ?</span>
+          <span class="help-a">Dans la sidebar → Guide. Ce sont les 16 guides humains du brain (getting-started, architecture, sessions...).</span>
+        </div>
+        <div class="help-item">
+          <span class="help-q">Le dashboard ne se met pas a jour ?</span>
+          <span class="help-a">Clique le bouton ↻ dans la sidebar. Les donnees se rechargent aussi a chaque changement de vue.</span>
+        </div>
+        <div class="help-item">
+          <span class="help-q">Comment lancer brain-engine ?</span>
+          <span class="help-a">Dans ton terminal : <code>cd ~/Dev/Brain && bash brain-engine/start.sh</code>. Ou depuis Kernel → Services.</span>
+        </div>
+      </div>
+      <div class="help-footer">
+        <a class="help-link" href="https://discord.gg/nqAVHMphXc" target="_blank">💬 Discord — Le Brain</a>
+      </div>
+    </section>
+
     <!-- About -->
     <section class="card">
       <h3>📦 Synapse</h3>
@@ -182,6 +216,10 @@
           <li>Tier Gate UI — edit API key + validate dans KernelView</li>
           <li>Agents tier-aware — badge tier color-coded + 🔒 locked agents</li>
           <li>Filtre par tier + toggle show/hide locked agents</li>
+          <li>Sidebar dynamique — view-catalog avec vues lockees par tier</li>
+          <li>DocsView (Guide) — 16 guides humains lisibles dans l'app</li>
+          <li>Help FAQ — 6 questions + lien Discord</li>
+          <li>7 vues routees (coach, analytics, pulse, workflows, workspace, handoffs, ADR)</li>
           <li>Global refresh auto apres changement de tier</li>
           <li>Audit distribution — 8 traces perso nettoyees</li>
           <li>Health checks → localhost (template-ready, zero remote dependency)</li>
@@ -334,6 +372,15 @@
   .threshold-input { width: 50px; padding: 0.15rem 0.3rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); font-size: 0.75rem; font-family: var(--font-mono); text-align: center }
   .threshold-input:focus { border-color: var(--accent-violet); outline: none }
   .threshold-unit { font-size: 0.65rem; color: var(--text-muted) }
+
+  .help-list { display: flex; flex-direction: column; gap: 0.5rem }
+  .help-item { padding: 0.5rem 0.6rem; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius) }
+  .help-q { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.2rem }
+  .help-a { display: block; font-size: 0.7rem; color: var(--text-muted); line-height: 1.5 }
+  .help-a code { font-family: var(--font-mono); font-size: 0.65rem; background: var(--bg-secondary); padding: 0.1rem 0.3rem; border-radius: 3px; color: var(--accent-cyan) }
+  .help-footer { margin-top: 0.6rem; text-align: center }
+  .help-link { font-size: 0.75rem; color: var(--accent-violet); text-decoration: none; transition: opacity 0.2s }
+  .help-link:hover { opacity: 0.8; text-decoration: underline }
 
   .about-grid { display: grid; grid-template-columns: 80px 1fr; gap: 0.25rem 0.75rem; font-size: 0.75rem }
   .about-label { color: var(--text-muted) }
