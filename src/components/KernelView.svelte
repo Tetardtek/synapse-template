@@ -4,8 +4,8 @@
 
   type ViewState = string | { project: string } | { intention: string } | { adr: string };
 
-  interface Props { brainPath: string; onBack: () => void; navigate?: (target: ViewState) => void; refreshTick?: number }
-  let { brainPath, onBack, navigate, refreshTick = 0 }: Props = $props();
+  interface Props { brainPath: string; onBack: () => void; navigate?: (target: ViewState) => void; refreshTick?: number; onTierChange?: () => void }
+  let { brainPath, onBack, navigate, refreshTick = 0, onTierChange }: Props = $props();
 
   interface BrainState {
     focus: string;
@@ -75,6 +75,7 @@
       currentTier = newTier;
       apiKey = apiKeyInput;
       tierMessage = `✅ Tier: ${newTier}`;
+      onTierChange?.();
     } catch (e) {
       tierMessage = `❌ ${e}`;
     }
@@ -91,6 +92,7 @@
       currentTier = newTier;
       apiKey = "";
       tierMessage = "✅ Clé retirée — tier: free";
+      onTierChange?.();
     } catch (e) {
       tierMessage = `❌ ${e}`;
     }

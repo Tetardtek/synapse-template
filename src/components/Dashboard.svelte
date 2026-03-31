@@ -289,7 +289,7 @@
       {:else if currentView === "sessions" && profile.brainPath}
         <SessionsView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "kernel" && profile.brainPath}
-        <KernelView brainPath={profile.brainPath} onBack={goBack} {navigate} {refreshTick} />
+        <KernelView brainPath={profile.brainPath} onBack={goBack} {navigate} {refreshTick} onTierChange={globalRefresh} />
       {:else if currentView === "overview" && profile.brainPath}
         <OverviewView brainPath={profile.brainPath} onBack={goBack} {navigate} />
       {:else if currentView === "cosmos" && profile.brainPath}
