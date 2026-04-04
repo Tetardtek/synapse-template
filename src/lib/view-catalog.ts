@@ -17,6 +17,7 @@ export interface ViewEntry {
 
 export const VIEW_CATALOG: ViewEntry[] = [
   // — Brain
+  { id: "identity",  label: "Identity",  icon: "🪪", group: "brain",    tier: "free" },
   { id: "dashboard", label: "Hub",       icon: "🏠", group: "brain",    tier: "free" },
   { id: "focus",     label: "Focus",     icon: "🎯", group: "brain",    tier: "free" },
   { id: "sessions",  label: "Sessions",  icon: "⏱️", group: "brain",    tier: "free" },

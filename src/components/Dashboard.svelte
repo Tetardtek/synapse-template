@@ -28,6 +28,7 @@
   import HandoffsView from "./HandoffsView.svelte";
   import AdrView from "./AdrView.svelte";
   import DocsView from "./DocsView.svelte";
+  import IdentityView from "./IdentityView.svelte";
   import { startPolling, stopPolling } from "../lib/notifications";
   import { getViewsByGroup, getViewLabel, tierColor, type Tier } from "../lib/view-catalog";
   import { onMount } from "svelte";
@@ -68,7 +69,7 @@
     top_stack: [string, number][];
   }
 
-  type SimpleView = "dashboard" | "projects" | "agents" | "adrs" | "sessions" | "overview" | "intentions" | "wiki" | "cosmos" | "now" | "focus" | "coach" | "todos" | "handoffs" | "workspace" | "backlog" | "workflows" | "story" | "settings" | "pulse" | "kernel" | "analytics";
+  type SimpleView = "dashboard" | "identity" | "projects" | "agents" | "adrs" | "sessions" | "overview" | "intentions" | "wiki" | "cosmos" | "now" | "focus" | "coach" | "todos" | "handoffs" | "workspace" | "backlog" | "workflows" | "story" | "settings" | "pulse" | "kernel" | "analytics" | "docs";
   type ViewState =
     | SimpleView
     | { project: string }
@@ -318,6 +319,8 @@
         <WorkspaceView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "handoffs" && profile.brainPath}
         <HandoffsView brainPath={profile.brainPath} onBack={goBack} />
+      {:else if currentView === "identity" && profile.brainPath}
+        <IdentityView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "docs" && profile.brainPath}
         <DocsView brainPath={profile.brainPath} onBack={goBack} />
       {:else if currentView === "adrs" && profile.brainPath}

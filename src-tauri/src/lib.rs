@@ -2,9 +2,10 @@ mod brain;
 mod mcp;
 
 use brain::{
-    AdrInfo, AgentInfo, BacklogItem, BrainAlert, BrainOverview, BrainState, CoachData, CosmosData,
-    FocusData, HandoffFile, HealthStatus, HeatmapDay, HubExtras, IntentionDetail, ProjectDetail,
-    ProjectSummary, ServiceInfo, SessionClaim, TodoFile, WikiPage, WorkflowInfo, WorkspaceItem,
+    AdrInfo, AgentInfo, BacklogItem, BrainAlert, BrainIdentity, BrainOverview, BrainState,
+    CoachData, CosmosData, DocPage, FocusData, HandoffFile, HealthStatus, HeatmapDay, HubExtras,
+    IntentionDetail, ProjectDetail, ProjectSummary, ServiceInfo, SessionClaim, TodoFile, WikiPage,
+    WorkflowInfo, WorkspaceItem,
 };
 use mcp::McpClient;
 use std::path::PathBuf;
@@ -173,6 +174,13 @@ fn launch_workflow(brain_path: String, script: String, arg: Option<String>) -> R
 #[tauri::command]
 fn check_alerts(brain_path: String) -> Vec<BrainAlert> {
     brain::views::check_alerts(&PathBuf::from(&brain_path))
+}
+
+// ==================== Identity ====================
+
+#[tauri::command]
+fn get_identity(brain_path: String) -> BrainIdentity {
+    brain::read_identity(&PathBuf::from(&brain_path))
 }
 
 // ==================== Docs ====================
@@ -1122,6 +1130,7 @@ pub fn run() {
             stop_ollama,
             start_embedding,
             stop_embedding,
+            get_identity,
             get_docs,
             read_doc_page,
             get_tier,

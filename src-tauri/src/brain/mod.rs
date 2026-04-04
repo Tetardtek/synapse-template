@@ -21,9 +21,188 @@ pub use projects::{ProjectDetail, ProjectSummary};
 pub use services::ServiceInfo;
 pub use todos::{TodoFile, TodoState};
 pub use views::{
-    AdrInfo, AgentInfo, BacklogItem, BrainAlert, BrainOverview, HandoffFile, HealthStatus,
+    AdrInfo, AgentInfo, BacklogItem, BrainAlert, BrainOverview, DocPage, HandoffFile, HealthStatus,
     HeatmapDay, HubExtras, SessionClaim, WikiPage, WorkflowInfo, WorkspaceItem,
 };
+
+// --- Identity (brain carte d'identité) ---
+
+#[derive(Serialize, Clone)]
+pub struct BrainIdentity {
+    pub brain_name: String,
+    pub kernel_version: String,
+    pub machine: String,
+    pub tier: String,
+    pub mode: String,
+    pub config_status: String,
+    pub kerneluser: bool,
+    pub brain_path: String,
+    pub last_kernel_sync: String,
+    pub feature_agents: String,
+    pub feature_contexts: String,
+    pub feature_distillation: bool,
+    pub feature_expires_at: String,
+    pub peers: Vec<PeerInfo>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct PeerInfo {
+    pub name: String,
+    pub url: String,
+    pub active: bool,
+}
+
+pub fn read_identity(brain_path: &Path) -> BrainIdentity {
+    let local = brain_path.join("brain-compose.local.yml");
+    let compose = brain_path.join("brain-compose.yml");
+
+    let local_content = fs::read_to_string(&local).unwrap_or_default();
+    let compose_content = fs::read_to_string(&compose).unwrap_or_default();
+
+    let brain_name = read_brain_name(brain_path);
+    let kernel_version = read_kernel_version(brain_path);
+    let tier = read_tier(brain_path);
+
+    let machine = extract_yml_field(&local_content, "machine").unwrap_or_else(|| "unknown".into());
+    let mode = extract_nested_yml_field(&local_content, "mode").unwrap_or_else(|| "prod".into());
+    let config_status = extract_nested_yml_field(&local_content, "config_status").unwrap_or_default();
+    let last_kernel_sync = extract_yml_field(&local_content, "last_kernel_sync").unwrap_or_default();
+
+    let feature_agents = extract_feature_field(&local_content, "agents").unwrap_or_else(|| "*".into());
+    let feature_contexts = extract_feature_field(&local_content, "contexts").unwrap_or_else(|| "*".into());
+    let feature_distillation = extract_feature_field(&local_content, "distillation")
+        .map(|v| v == "true")
+        .unwrap_or(false);
+    let feature_expires_at = extract_feature_field(&local_content, "expires_at").unwrap_or_else(|| "null".into());
+
+    let kerneluser = extract_yml_field(&compose_content, "kerneluser")
+        .map(|v| v == "true")
+        .unwrap_or(true);
+
+    let peers = parse_peers(&local_content);
+
+    BrainIdentity {
+        brain_name,
+        kernel_version,
+        machine,
+        tier,
+        mode,
+        config_status,
+        kerneluser,
+        brain_path: brain_path.to_string_lossy().to_string(),
+        last_kernel_sync,
+        feature_agents,
+        feature_contexts,
+        feature_distillation,
+        feature_expires_at,
+        peers,
+    }
+}
+
+fn extract_yml_field(content: &str, field: &str) -> Option<String> {
+    let prefix = format!("{}:", field);
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if let Some(val) = trimmed.strip_prefix(&prefix) {
+            let v = val.trim().trim_matches('\'').trim_matches('"');
+            if v != "null" && !v.is_empty() {
+                return Some(v.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn extract_nested_yml_field(content: &str, field: &str) -> Option<String> {
+    let prefix = format!("{}:", field);
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if let Some(val) = trimmed.strip_prefix(&prefix) {
+            let v = val.trim().trim_matches('\'').trim_matches('"');
+            if v != "null" && !v.is_empty() {
+                return Some(v.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn extract_feature_field(content: &str, field: &str) -> Option<String> {
+    let prefix = format!("{}:", field);
+    let mut in_feature_set = false;
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("feature_set:") {
+            in_feature_set = true;
+            continue;
+        }
+        if in_feature_set {
+            if !line.starts_with(' ') && !line.starts_with('\t') {
+                in_feature_set = false;
+                continue;
+            }
+            if let Some(val) = trimmed.strip_prefix(&prefix) {
+                let v = val.trim().trim_matches('\'').trim_matches('"');
+                return Some(v.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn parse_peers(content: &str) -> Vec<PeerInfo> {
+    let mut peers = Vec::new();
+    let mut in_peers = false;
+    let mut current_name = String::new();
+    let mut current_url = String::new();
+    let mut current_active = false;
+
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed == "peers:" {
+            in_peers = true;
+            continue;
+        }
+        if in_peers {
+            if !line.starts_with(' ') && !line.starts_with('\t') && !trimmed.is_empty() {
+                if !current_name.is_empty() {
+                    peers.push(PeerInfo {
+                        name: current_name.clone(),
+                        url: current_url.clone(),
+                        active: current_active,
+                    });
+                }
+                in_peers = false;
+                continue;
+            }
+            let indent_level = line.len() - line.trim_start().len();
+            if indent_level == 2 && trimmed.ends_with(':') && !trimmed.contains(' ') {
+                if !current_name.is_empty() {
+                    peers.push(PeerInfo {
+                        name: current_name.clone(),
+                        url: current_url.clone(),
+                        active: current_active,
+                    });
+                }
+                current_name = trimmed.trim_end_matches(':').to_string();
+                current_url = String::new();
+                current_active = false;
+            } else if let Some(val) = trimmed.strip_prefix("url:") {
+                current_url = val.trim().trim_matches('"').to_string();
+            } else if let Some(val) = trimmed.strip_prefix("active:") {
+                current_active = val.trim() == "true";
+            }
+        }
+    }
+    if in_peers && !current_name.is_empty() {
+        peers.push(PeerInfo {
+            name: current_name,
+            url: current_url,
+            active: current_active,
+        });
+    }
+    peers
+}
 
 // --- Core types (BrainState lives here as the root aggregator) ---
 
