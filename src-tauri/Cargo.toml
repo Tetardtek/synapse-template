@@ -1,6 +1,6 @@
 [package]
 name = "synapse"
-version = "0.9.0"
+version = "0.9.1"
 description = "Brain Native Desktop App — MCP client"
 authors = ["Tetardtek"]
 edition = "2021"
